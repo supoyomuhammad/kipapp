@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin — Laporan KPI</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,600;1,400&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root {
+  --ink: #1a1a18;
+  --ink2: #4a4a45;
+  --ink3: #8a8a82;
+  --paper: #faf9f6;
+  --surface: #f2f0eb;
+  --border: #e0ddd6;
+  --accent: #2d5a3d;
+  --accent-light: #e8f0ea;
+  --accent2: #8b5e3c;
+  --danger: #c0392b;
+  --danger-light: #fdf0ee;
+  --tw1: #1e6091; --tw1l: #e8f4fd;
+  --tw2: #2d7d46; --tw2l: #e8f5ec;
+  --tw3: #8b5e3c; --tw3l: #fdf3ec;
+  --tw4: #6b3fa0; --tw4l: #f3eefb;
+  --r: 8px; --rl: 12px;
+  --shadow: 0 1px 3px rgba(0,0,0,.08), 0 4px 12px rgba(0,0,0,.04);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'DM Sans',sans-serif;background:var(--paper);color:var(--ink);min-height:100vh}
+
+/* CONFIG OVERLAY */
+#cfg-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:200;display:flex;align-items:center;justify-content:center}
+#cfg-box{background:#fff;border-radius:var(--rl);padding:2rem;width:90%;max-width:480px;box-shadow:var(--shadow)}
+#cfg-box h2{font-family:'Fraunces',serif;font-size:1.4rem;margin-bottom:.5rem}
+#cfg-box p{font-size:.85rem;color:var(--ink2);margin-bottom:1.5rem;line-height:1.6}
+.cfg-field{margin-bottom:1rem}
+.cfg-field label{display:block;font-size:.78rem;font-weight:500;color:var(--ink2);margin-bottom:.3rem;text-transform:uppercase;letter-spacing:.04em}
+.cfg-field input{width:100%;padding:.6rem .8rem;border:1px solid var(--border);border-radius:var(--r);font-family:'DM Sans',sans-serif;font-size:.9rem;color:var(--ink);background:var(--paper)}
+.cfg-field input:focus{outline:none;border-color:var(--accent)}
+.btn-primary{background:var(--accent);color:#fff;border:none;border-radius:var(--r);padding:.7rem 1.5rem;font-family:'DM Sans',sans-serif;font-size:.9rem;font-weight:500;cursor:pointer;transition:.15s}
+.btn-primary:hover{background:#245030}
+
+/* TOPBAR */
+#topbar{background:#fff;border-bottom:1px solid var(--border);padding:.85rem 1.5rem;display:flex;align-items:center;gap:1rem;position:sticky;top:0;z-index:100}
+#topbar h1{font-family:'Fraunces',serif;font-size:1.25rem;color:var(--ink);flex:1}
+.topbar-sub{font-size:.78rem;color:var(--ink3);font-weight:400}
+.btn-sm{padding:.45rem 1rem;font-size:.82rem;border-radius:var(--r);border:1px solid var(--border);background:#fff;color:var(--ink2);cursor:pointer;font-family:'DM Sans',sans-serif;transition:.15s}
+.btn-sm:hover{background:var(--surface);border-color:var(--ink3)}
+.btn-accent-sm{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn-accent-sm:hover{background:#245030}
+
+/* LAYOUT */
+#main{display:grid;grid-template-columns:220px 1fr;min-height:calc(100vh - 53px)}
+
+/* SIDEBAR */
+#sidebar{border-right:1px solid var(--border);padding:1.25rem 1rem;background:#fff;position:sticky;top:53px;height:calc(100vh - 53px);overflow-y:auto}
+.sidebar-title{font-size:.72rem;font-weight:500;color:var(--ink3);text-transform:uppercase;letter-spacing:.06em;padding:.5rem .5rem .3rem}
+.tw-btn{display:flex;align-items:center;gap:.6rem;padding:.55rem .75rem;border-radius:var(--r);cursor:pointer;font-size:.88rem;color:var(--ink2);transition:.12s;margin-bottom:2px;border:none;background:none;width:100%;text-align:left}
+.tw-btn:hover{background:var(--surface)}
+.tw-btn.active{background:var(--accent-light);color:var(--accent);font-weight:500}
+.tw-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.tw-count{margin-left:auto;font-size:.75rem;color:var(--ink3);background:var(--surface);padding:1px 7px;border-radius:20px}
+.tw-btn.active .tw-count{background:var(--accent-light);color:var(--accent)}
+.sidebar-add{margin-top:.5rem;padding:.55rem .75rem;border-radius:var(--r);font-size:.85rem;color:var(--accent);border:1px dashed var(--accent);background:none;cursor:pointer;width:100%;font-family:'DM Sans',sans-serif;transition:.15s}
+.sidebar-add:hover{background:var(--accent-light)}
+
+/* CONTENT */
+#content{padding:1.5rem;overflow-y:auto}
+.tw-header{display:flex;align-items:center;gap:1rem;margin-bottom:1.5rem}
+.tw-label{font-family:'Fraunces',serif;font-size:1.5rem;color:var(--ink)}
+.tw-period{font-size:.82rem;color:var(--ink3);background:var(--surface);padding:.3rem .8rem;border-radius:20px}
+.tw-stats{display:flex;gap:.75rem;margin-left:auto}
+.stat-pill{font-size:.78rem;color:var(--ink2);background:var(--surface);padding:.3rem .9rem;border-radius:20px}
+
+/* KEGIATAN CARD */
+.kegiatan-card{background:#fff;border:1px solid var(--border);border-radius:var(--rl);margin-bottom:1rem;overflow:hidden;transition:.15s}
+.kegiatan-card:hover{box-shadow:var(--shadow)}
+.kcard-head{padding:1rem 1.25rem;display:flex;align-items:flex-start;gap:1rem;cursor:pointer}
+.kcard-chevron{color:var(--ink3);font-size:1rem;transition:.2s;margin-top:2px;flex-shrink:0}
+.kcard-chevron.open{transform:rotate(90deg)}
+.kcard-info{flex:1}
+.kcard-nama{font-size:1rem;font-weight:500;color:var(--ink);line-height:1.3;margin-bottom:.3rem}
+.kcard-meta{display:flex;align-items:center;gap:.75rem;flex-wrap:wrap}
+.kcard-date{font-size:.8rem;color:var(--ink3)}
+.kcard-desc{font-size:.82rem;color:var(--ink2);line-height:1.5;margin-top:.35rem}
+.kcard-actions{display:flex;gap:.5rem;flex-shrink:0}
+.btn-icon{padding:.4rem .65rem;border-radius:var(--r);border:1px solid var(--border);background:#fff;cursor:pointer;font-size:.82rem;color:var(--ink2);transition:.12s}
+.btn-icon:hover{background:var(--surface)}
+.btn-icon.danger:hover{background:var(--danger-light);border-color:#e8b4b0;color:var(--danger)}
+
+/* KCARD BODY */
+.kcard-body{border-top:1px solid var(--border);padding:1.25rem;display:none}
+.kcard-body.open{display:block}
+
+/* TAHAPAN */
+.tahapan-section{margin-bottom:1.5rem}
+.section-label{font-size:.75rem;font-weight:500;color:var(--ink3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:.6rem}
+.tahapan-list{display:flex;flex-direction:column;gap:.4rem}
+.tahapan-item{display:flex;align-items:center;gap:.75rem;padding:.5rem .75rem;background:var(--surface);border-radius:var(--r);font-size:.85rem;color:var(--ink2)}
+.tahapan-num{width:20px;height:20px;border-radius:50%;background:var(--accent);color:#fff;font-size:.7rem;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-weight:500}
+
+/* FASE BUKTI DUKUNG */
+.fase-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:.75rem;margin-bottom:1rem}
+.fase-col{border:1px solid var(--border);border-radius:var(--r);overflow:hidden}
+.fase-head{padding:.5rem .85rem;font-size:.78rem;font-weight:500;display:flex;align-items:center;gap:.5rem;justify-content:space-between}
+.fase-dasar .fase-head{background:#e8f4fd;color:#1e6091}
+.fase-perencanaan .fase-head{background:#e8f5ec;color:#2d7d46}
+.fase-pelaksanaan .fase-head{background:#fdf3ec;color:#8b5e3c}
+.fase-evaluasi .fase-head{background:#f3eefb;color:#6b3fa0}
+.fase-items{padding:.5rem}
+.bukti-item{display:flex;align-items:center;gap:.5rem;padding:.4rem .5rem;border-radius:6px;font-size:.82rem;color:var(--ink2);cursor:pointer;transition:.1s;border:1px solid transparent}
+.bukti-item:hover{background:var(--surface);border-color:var(--border)}
+.bukti-thumb{width:36px;height:36px;border-radius:5px;object-fit:cover;border:1px solid var(--border);flex-shrink:0}
+.bukti-icon{width:36px;height:36px;border-radius:5px;background:var(--surface);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:1rem;flex-shrink:0}
+.bukti-text{flex:1;min-width:0}
+.bukti-judul{font-weight:500;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.83rem}
+.bukti-catatan{font-size:.75rem;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bukti-del{padding:2px 6px;border-radius:4px;border:none;background:none;cursor:pointer;color:var(--ink3);font-size:.85rem;opacity:0;transition:.1s}
+.bukti-item:hover .bukti-del{opacity:1}
+.bukti-del:hover{color:var(--danger)}
+.btn-add-bukti{display:flex;align-items:center;gap:.4rem;padding:.35rem .6rem;font-size:.78rem;color:var(--ink3);border:1px dashed var(--border);border-radius:6px;background:none;cursor:pointer;width:100%;margin-top:.35rem;font-family:'DM Sans',sans-serif;transition:.12s}
+.btn-add-bukti:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-light)}
+
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:300;display:flex;align-items:center;justify-content:center;padding:1rem}
+.modal-box{background:#fff;border-radius:var(--rl);width:100%;max-width:580px;max-height:90vh;overflow-y:auto;box-shadow:0 8px 32px rgba(0,0,0,.15)}
+.modal-head{padding:1.25rem 1.5rem;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:#fff;z-index:1}
+.modal-head h3{font-family:'Fraunces',serif;font-size:1.1rem}
+.modal-close{background:none;border:none;font-size:1.4rem;cursor:pointer;color:var(--ink3);padding:.25rem}
+.modal-body{padding:1.5rem}
+.form-row{margin-bottom:1.1rem}
+.form-row label{display:block;font-size:.78rem;font-weight:500;color:var(--ink2);margin-bottom:.35rem;text-transform:uppercase;letter-spacing:.04em}
+.form-row input,.form-row textarea,.form-row select{width:100%;padding:.65rem .85rem;border:1px solid var(--border);border-radius:var(--r);font-family:'DM Sans',sans-serif;font-size:.9rem;color:var(--ink);background:var(--paper);transition:.15s}
+.form-row input:focus,.form-row textarea:focus,.form-row select:focus{outline:none;border-color:var(--accent);background:#fff}
+.form-row textarea{resize:vertical;min-height:80px}
+.form-grid2{display:grid;grid-template-columns:1fr 1fr;gap:.75rem}
+.modal-foot{padding:1rem 1.5rem;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:.75rem;position:sticky;bottom:0;background:#fff}
+.btn-cancel{padding:.65rem 1.25rem;border:1px solid var(--border);border-radius:var(--r);background:#fff;color:var(--ink2);font-family:'DM Sans',sans-serif;font-size:.9rem;cursor:pointer}
+.btn-save{padding:.65rem 1.5rem;background:var(--accent);color:#fff;border:none;border-radius:var(--r);font-family:'DM Sans',sans-serif;font-size:.9rem;font-weight:500;cursor:pointer;transition:.15s}
+.btn-save:hover{background:#245030}
+.btn-save:disabled{opacity:.5;cursor:not-allowed}
+
+/* TAHAPAN EDITOR */
+.tahapan-editor{display:flex;flex-direction:column;gap:.4rem}
+.tahapan-edit-item{display:flex;gap:.5rem;align-items:center}
+.tahapan-edit-item input{flex:1;padding:.5rem .75rem;font-size:.88rem;border:1px solid var(--border);border-radius:var(--r);font-family:'DM Sans',sans-serif}
+.tahapan-edit-item input:focus{outline:none;border-color:var(--accent)}
+.btn-remove-tahapan{background:none;border:none;color:var(--ink3);cursor:pointer;font-size:1rem;padding:.25rem}
+.btn-add-tahapan{margin-top:.3rem;padding:.45rem .85rem;font-size:.82rem;border:1px dashed var(--border);border-radius:var(--r);background:none;color:var(--ink2);cursor:pointer;font-family:'DM Sans',sans-serif}
+.btn-add-tahapan:hover{border-color:var(--accent);color:var(--accent)}
+
+/* UPLOAD ZONE */
+.upload-zone{border:2px dashed var(--border);border-radius:var(--r);padding:1.5rem;text-align:center;cursor:pointer;transition:.15s;background:var(--paper)}
+.upload-zone:hover,.upload-zone.dragover{border-color:var(--accent);background:var(--accent-light)}
+.upload-zone p{font-size:.85rem;color:var(--ink3);margin-top:.3rem}
+.upload-zone strong{font-size:.9rem;color:var(--ink2)}
+.upload-preview{margin-top:.75rem;display:flex;align-items:center;gap:.75rem;padding:.6rem;background:var(--surface);border-radius:var(--r)}
+.upload-preview img{width:48px;height:48px;object-fit:cover;border-radius:5px;border:1px solid var(--border)}
+.upload-preview .pdf-icon{width:48px;height:48px;background:#fff;border:1px solid var(--border);border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:1.5rem;flex-shrink:0}
+.upload-preview-info{flex:1;min-width:0}
+.upload-preview-info .fname{font-size:.85rem;font-weight:500;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.upload-preview-info .fsize{font-size:.75rem;color:var(--ink3)}
+
+/* PREVIEW MODAL */
+.preview-overlay{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:500;display:flex;align-items:center;justify-content:center;padding:1rem}
+.preview-inner{max-width:90vw;max-height:90vh;position:relative}
+.preview-inner img{max-width:85vw;max-height:80vh;border-radius:var(--r);display:block}
+.preview-inner iframe{width:80vw;height:85vh;border:none;border-radius:var(--r);background:#fff}
+.preview-close{position:absolute;top:-2.5rem;right:0;background:none;border:none;color:#fff;font-size:2rem;cursor:pointer}
+.preview-caption{color:#fff;text-align:center;margin-top:.75rem;font-size:.88rem;opacity:.8}
+
+/* EMPTY */
+.empty-state{text-align:center;padding:3rem 1rem;color:var(--ink3)}
+.empty-state .big{font-size:2.5rem;margin-bottom:.75rem}
+.empty-state p{font-size:.9rem}
+
+/* TOAST */
+.toast{position:fixed;bottom:1.5rem;right:1.5rem;background:var(--ink);color:#fff;padding:.75rem 1.25rem;border-radius:var(--r);font-size:.85rem;z-index:999;opacity:0;transform:translateY(8px);transition:.25s;pointer-events:none}
+.toast.show{opacity:1;transform:none}
+.toast.success{background:var(--accent)}
+.toast.error{background:var(--danger)}
+
+/* VIEWER LINK */
+.viewer-link-bar{background:var(--accent-light);border:1px solid #b8d4be;border-radius:var(--r);padding:.6rem 1rem;display:flex;align-items:center;gap:.75rem;margin-bottom:1.5rem}
+.viewer-link-bar span{font-size:.82rem;color:var(--accent);flex:1;word-break:break-all}
+.btn-copy{padding:.35rem .8rem;font-size:.78rem;border-radius:6px;border:1px solid var(--accent);background:#fff;color:var(--accent);cursor:pointer;white-space:nowrap}
+</style>
+</head>
+<body>
+
+<!-- CONFIG OVERLAY -->
+<div id="cfg-overlay">
+  <div id="cfg-box">
+    <h2>Konfigurasi Awal</h2>
+    <p>Masukkan URL dan API Key Supabase Anda, lalu lengkapi profil. Data ini disimpan di browser Anda.</p>
+    <div class="cfg-field"><label>Supabase URL</label><input id="cfg-url" placeholder="https://xxxx.supabase.co"></div>
+    <div class="cfg-field"><label>Supabase Anon Key</label><input id="cfg-key" placeholder="eyJhbGci..."></div>
+    <div class="cfg-field"><label>Nama Pegawai</label><input id="cfg-nama" placeholder="Nama lengkap Anda"></div>
+    <div class="cfg-field"><label>Jabatan</label><input id="cfg-jabatan" placeholder="Jabatan Anda"></div>
+    <div class="cfg-field"><label>Unit Kerja</label><input id="cfg-unit" placeholder="Unit / Satker Anda"></div>
+    <button class="btn-primary" onclick="saveConfig()">Simpan & Mulai</button>
+  </div>
+</div>
+
+<!-- TOPBAR -->
+<div id="topbar">
+  <h1>Laporan KPI <span class="topbar-sub" id="topbar-sub"></span></h1>
+  <button class="btn-sm" onclick="showViewerLink()">🔗 Link Viewer</button>
+  <button class="btn-sm btn-accent-sm" onclick="openAddKegiatan()">+ Kegiatan Baru</button>
+  <button class="btn-sm" onclick="resetConfig()" title="Ubah konfigurasi">⚙</button>
+</div>
+
+<!-- MAIN -->
+<div id="main">
+  <div id="sidebar">
+    <div class="sidebar-title">Triwulan</div>
+    <div id="tw-nav"></div>
+  </div>
+  <div id="content">
+    <div id="content-inner"></div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- MODAL KEGIATAN -->
+<div class="modal-overlay" id="modal-kegiatan" style="display:none">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3 id="modal-k-title">Tambah Kegiatan</h3>
+      <button class="modal-close" onclick="closeModal('modal-kegiatan')">×</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="k-id">
+      <div class="form-row">
+        <label>Nama Kegiatan</label>
+        <input type="text" id="k-nama" placeholder="Masukkan nama kegiatan...">
+      </div>
+      <div class="form-grid2">
+        <div class="form-row">
+          <label>Triwulan</label>
+          <select id="k-tw">
+            <option value="1">Triwulan I (Jan–Mar)</option>
+            <option value="2">Triwulan II (Apr–Jun)</option>
+            <option value="3">Triwulan III (Jul–Sep)</option>
+            <option value="4">Triwulan IV (Okt–Des)</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label>Tahun</label>
+          <input type="number" id="k-tahun" value="2025" min="2020" max="2030">
+        </div>
+      </div>
+      <div class="form-grid2">
+        <div class="form-row">
+          <label>Tanggal Mulai</label>
+          <input type="date" id="k-tgl-mulai">
+        </div>
+        <div class="form-row">
+          <label>Tanggal Selesai</label>
+          <input type="date" id="k-tgl-selesai">
+        </div>
+      </div>
+      <div class="form-row">
+        <label>Deskripsi Singkat</label>
+        <textarea id="k-deskripsi" placeholder="Jelaskan kegiatan ini secara singkat..."></textarea>
+      </div>
+      <div class="form-row">
+        <label>Tahapan Kegiatan</label>
+        <div class="tahapan-editor" id="tahapan-editor"></div>
+        <button class="btn-add-tahapan" onclick="addTahapanField()">+ Tambah Tahapan</button>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn-cancel" onclick="closeModal('modal-kegiatan')">Batal</button>
+      <button class="btn-save" id="btn-save-kegiatan" onclick="saveKegiatan()">Simpan Kegiatan</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL BUKTI DUKUNG -->
+<div class="modal-overlay" id="modal-bukti" style="display:none">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3>Tambah Bukti Dukung</h3>
+      <button class="modal-close" onclick="closeModal('modal-bukti')">×</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="b-kegiatan-id">
+      <div class="form-row">
+        <label>Fase</label>
+        <select id="b-fase">
+          <option value="dasar">📋 Dasar Pelaksanaan (Surat/SK)</option>
+          <option value="perencanaan">📐 Perencanaan</option>
+          <option value="pelaksanaan">⚙️ Pelaksanaan</option>
+          <option value="evaluasi">✅ Evaluasi / Akhir</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <label>Judul Bukti Dukung</label>
+        <input type="text" id="b-judul" placeholder="Contoh: Surat Tugas No. 123/...">
+      </div>
+      <div class="form-row">
+        <label>Catatan (opsional)</label>
+        <textarea id="b-catatan" placeholder="Keterangan tambahan tentang bukti dukung ini..." style="min-height:56px"></textarea>
+      </div>
+      <div class="form-row">
+        <label>Upload File (Foto / PDF)</label>
+        <div class="upload-zone" id="upload-zone" onclick="document.getElementById('b-file-input').click()">
+          <div style="font-size:1.8rem">📎</div>
+          <strong>Klik atau drag & drop file di sini</strong>
+          <p>JPG, PNG, PDF — maks 20MB</p>
+        </div>
+        <input type="file" id="b-file-input" accept="image/*,.pdf" style="display:none" onchange="handleFileSelect(this.files[0])">
+        <div id="upload-preview" style="display:none"></div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn-cancel" onclick="closeModal('modal-bukti')">Batal</button>
+      <button class="btn-save" id="btn-save-bukti" onclick="saveBukti()">Simpan Bukti</button>
+    </div>
+  </div>
+</div>
+
+<!-- PREVIEW OVERLAY -->
+<div class="preview-overlay" id="preview-overlay" style="display:none" onclick="closePreview(event)">
+  <div class="preview-inner">
+    <button class="preview-close" onclick="document.getElementById('preview-overlay').style.display='none'">×</button>
+    <div id="preview-content"></div>
+    <div class="preview-caption" id="preview-caption"></div>
+  </div>
+</div>
+
+<script>
+const SUPABASE_URL_KEY = 'kpi_sb_url';
+const SUPABASE_KEY_KEY = 'kpi_sb_key';
+const FASE_LABELS = {dasar:'📋 Dasar',perencanaan:'📐 Perencanaan',pelaksanaan:'⚙️ Pelaksanaan',evaluasi:'✅ Evaluasi'};
+const FASE_COLORS = {dasar:'fase-dasar',perencanaan:'fase-perencanaan',pelaksanaan:'fase-pelaksanaan',evaluasi:'fase-evaluasi'};
+const TW_COLORS = ['','#1e6091','#2d7d46','#8b5e3c','#6b3fa0'];
+
+let sb = null;
+let allKegiatan = [];
+let allBukti = [];
+let activeTw = null;
+let activeYear = new Date().getFullYear();
+let uploadedFile = null;
+let uploadedFileData = null;
+
+// ── CONFIG ──
+function loadConfig() {
+  const url = localStorage.getItem(SUPABASE_URL_KEY);
+  const key = localStorage.getItem(SUPABASE_KEY_KEY);
+  if (url && key) {
+    sb = supabase.createClient(url, key);
+    document.getElementById('cfg-overlay').style.display = 'none';
+    init();
+  }
+}
+function saveConfig() {
+  const url = document.getElementById('cfg-url').value.trim();
+  const key = document.getElementById('cfg-key').value.trim();
+  if (!url || !key) { toast('URL dan Key wajib diisi','error'); return; }
+  localStorage.setItem(SUPABASE_URL_KEY, url);
+  localStorage.setItem(SUPABASE_KEY_KEY, key);
+  sb = supabase.createClient(url, key);
+  const nama = document.getElementById('cfg-nama').value.trim();
+  const jabatan = document.getElementById('cfg-jabatan').value.trim();
+  const unit = document.getElementById('cfg-unit').value.trim();
+  Promise.all([
+    nama && sb.from('config').upsert({key:'nama_pegawai',value:nama}),
+    jabatan && sb.from('config').upsert({key:'jabatan',value:jabatan}),
+    unit && sb.from('config').upsert({key:'unit_kerja',value:unit}),
+  ]).then(() => {
+    document.getElementById('cfg-overlay').style.display = 'none';
+    init();
+  });
+}
+function resetConfig() {
+  if (!confirm('Ubah konfigurasi Supabase?')) return;
+  document.getElementById('cfg-overlay').style.display = 'flex';
+  const url = localStorage.getItem(SUPABASE_URL_KEY)||'';
+  const key = localStorage.getItem(SUPABASE_KEY_KEY)||'';
+  document.getElementById('cfg-url').value = url;
+  document.getElementById('cfg-key').value = key;
+}
+
+// ── INIT ──
+async function init() {
+  await loadConfigData();
+  await fetchAll();
+  renderSidebar();
+  if (!activeTw) activeTw = getCurrentTw();
+  renderContent();
+}
+
+async function loadConfigData() {
+  const {data} = await sb.from('config').select('*');
+  if (!data) return;
+  const cfg = Object.fromEntries(data.map(r=>[r.key,r.value]));
+  document.getElementById('topbar-sub').textContent = `— ${cfg.nama_pegawai||''} · ${cfg.jabatan||''}`;
+}
+
+async function fetchAll() {
+  const [{data:k},{data:b}] = await Promise.all([
+    sb.from('kegiatan').select('*').order('tanggal_mulai'),
+    sb.from('bukti_dukung').select('*').order('urutan'),
+  ]);
+  allKegiatan = k||[];
+  allBukti = b||[];
+}
+
+function getCurrentTw() {
+  const m = new Date().getMonth();
+  return m < 3 ? 1 : m < 6 ? 2 : m < 9 ? 3 : 4;
+}
+
+// ── SIDEBAR ──
+function renderSidebar() {
+  const years = [...new Set(allKegiatan.map(k=>k.tahun))];
+  if (!years.includes(activeYear)) years.push(activeYear);
+  years.sort((a,b)=>b-a);
+  const nav = document.getElementById('tw-nav');
+  nav.innerHTML = '';
+  years.forEach(yr => {
+    const yrDiv = document.createElement('div');
+    yrDiv.innerHTML = `<div class="sidebar-title" style="margin-top:.5rem">${yr}</div>`;
+    nav.appendChild(yrDiv);
+    [1,2,3,4].forEach(tw => {
+      const count = allKegiatan.filter(k=>k.triwulan===tw&&k.tahun===yr).length;
+      const btn = document.createElement('button');
+      btn.className = 'tw-btn' + (activeTw===tw&&activeYear===yr?' active':'');
+      btn.innerHTML = `<span class="tw-dot" style="background:${TW_COLORS[tw]}"></span>Triwulan ${['I','II','III','IV'][tw-1]}<span class="tw-count">${count}</span>`;
+      btn.onclick = () => { activeTw=tw; activeYear=yr; renderSidebar(); renderContent(); };
+      nav.appendChild(btn);
+    });
+  });
+}
+
+// ── CONTENT ──
+function renderContent() {
+  const kegiatan = allKegiatan.filter(k=>k.triwulan===activeTw&&k.tahun===activeYear);
+  const twLabels = {1:'Triwulan I · Jan–Mar',2:'Triwulan II · Apr–Jun',3:'Triwulan III · Jul–Sep',4:'Triwulan IV · Okt–Des'};
+  let html = `<div class="tw-header">
+    <div class="tw-label">${twLabels[activeTw]}</div>
+    <span class="tw-period">${activeYear}</span>
+    <div class="tw-stats"><span class="stat-pill">${kegiatan.length} kegiatan</span></div>
+  </div>`;
+
+  const sbUrl = localStorage.getItem(SUPABASE_URL_KEY)||'';
+  const sbKey = localStorage.getItem(SUPABASE_KEY_KEY)||'';
+  const viewerUrl = location.href.replace('admin.html','viewer.html') + `?url=${encodeURIComponent(sbUrl)}&key=${encodeURIComponent(sbKey)}`;
+  html += `<div class="viewer-link-bar"><span>🔗 ${viewerUrl}</span><button class="btn-copy" onclick="copyLink('${encodeURIComponent(viewerUrl)}')">Salin</button></div>`;
+
+  if (!kegiatan.length) {
+    html += `<div class="empty-state"><div class="big">📂</div><p>Belum ada kegiatan di triwulan ini.<br>Klik "+ Kegiatan Baru" untuk menambahkan.</p></div>`;
+  } else {
+    kegiatan.forEach(k => { html += renderKegiatanCard(k); });
+  }
+  document.getElementById('content-inner').innerHTML = html;
+}
+
+function renderKegiatanCard(k) {
+  const bukti = allBukti.filter(b=>b.kegiatan_id===k.id);
+  const tglMulai = formatTgl(k.tanggal_mulai);
+  const tglSelesai = formatTgl(k.tanggal_selesai);
+  const tglSame = k.tanggal_mulai === k.tanggal_selesai;
+  const tahapan = k.tahapan||[];
+
+  let fasesHtml = '';
+  ['dasar','perencanaan','pelaksanaan','evaluasi'].forEach(fase => {
+    const items = bukti.filter(b=>b.fase===fase);
+    let itemsHtml = items.map(b => {
+      const isImg = b.file_type&&b.file_type.startsWith('image');
+      const thumb = isImg ? `<img class="bukti-thumb" src="${b.file_url}" alt="${b.judul}">` : `<div class="bukti-icon">${b.file_type==='application/pdf'?'📄':'📎'}</div>`;
+      return `<div class="bukti-item" onclick="previewBukti('${b.file_url}','${esc(b.judul)}','${b.file_type||''}')">
+        ${thumb}
+        <div class="bukti-text">
+          <div class="bukti-judul">${esc(b.judul)}</div>
+          ${b.catatan?`<div class="bukti-catatan">${esc(b.catatan)}</div>`:''}
+        </div>
+        <button class="bukti-del" onclick="event.stopPropagation();deleteBukti('${b.id}','${b.file_url}')">×</button>
+      </div>`;
+    }).join('');
+    fasesHtml += `<div class="fase-col ${FASE_COLORS[fase]}">
+      <div class="fase-head">${FASE_LABELS[fase]}<span style="font-size:.75rem;opacity:.7">${items.length}</span></div>
+      <div class="fase-items">${itemsHtml}
+        <button class="btn-add-bukti" onclick="openAddBukti('${k.id}','${fase}')">+ Tambah</button>
+      </div>
+    </div>`;
+  });
+
+  const tahapanHtml = tahapan.length ? `<div class="tahapan-section">
+    <div class="section-label">Tahapan Kegiatan</div>
+    <div class="tahapan-list">${tahapan.map((t,i)=>`<div class="tahapan-item"><span class="tahapan-num">${i+1}</span>${esc(t)}</div>`).join('')}</div>
+  </div>` : '';
+
+  return `<div class="kegiatan-card" id="kcard-${k.id}">
+    <div class="kcard-head" onclick="toggleCard('${k.id}')">
+      <span class="kcard-chevron" id="chev-${k.id}">▶</span>
+      <div class="kcard-info">
+        <div class="kcard-nama">${esc(k.nama)}</div>
+        <div class="kcard-meta">
+          <span class="kcard-date">📅 ${tglSame?tglMulai:tglMulai+' – '+tglSelesai}</span>
+          <span class="kcard-date">📎 ${bukti.length} bukti dukung</span>
+        </div>
+        ${k.deskripsi?`<div class="kcard-desc">${esc(k.deskripsi)}</div>`:''}
+      </div>
+      <div class="kcard-actions">
+        <button class="btn-icon" onclick="event.stopPropagation();openEditKegiatan('${k.id}')">✏️</button>
+        <button class="btn-icon danger" onclick="event.stopPropagation();deleteKegiatan('${k.id}')">🗑</button>
+      </div>
+    </div>
+    <div class="kcard-body" id="kbody-${k.id}">
+      ${tahapanHtml}
+      <div class="section-label" style="margin-bottom:.6rem">Bukti Dukung</div>
+      <div class="fase-grid">${fasesHtml}</div>
+    </div>
+  </div>`;
+}
+
+function toggleCard(id) {
+  const body = document.getElementById('kbody-'+id);
+  const chev = document.getElementById('chev-'+id);
+  const open = body.classList.toggle('open');
+  chev.classList.toggle('open', open);
+}
+
+// ── KEGIATAN CRUD ──
+function openAddKegiatan() {
+  document.getElementById('k-id').value = '';
+  document.getElementById('k-nama').value = '';
+  document.getElementById('k-tw').value = activeTw||1;
+  document.getElementById('k-tahun').value = activeYear||new Date().getFullYear();
+  document.getElementById('k-tgl-mulai').value = '';
+  document.getElementById('k-tgl-selesai').value = '';
+  document.getElementById('k-deskripsi').value = '';
+  document.getElementById('tahapan-editor').innerHTML = '';
+  addTahapanField();
+  document.getElementById('modal-k-title').textContent = 'Tambah Kegiatan';
+  document.getElementById('modal-kegiatan').style.display = 'flex';
+}
+function openEditKegiatan(id) {
+  const k = allKegiatan.find(x=>x.id===id);
+  if (!k) return;
+  document.getElementById('k-id').value = k.id;
+  document.getElementById('k-nama').value = k.nama;
+  document.getElementById('k-tw').value = k.triwulan;
+  document.getElementById('k-tahun').value = k.tahun;
+  document.getElementById('k-tgl-mulai').value = k.tanggal_mulai;
+  document.getElementById('k-tgl-selesai').value = k.tanggal_selesai;
+  document.getElementById('k-deskripsi').value = k.deskripsi||'';
+  const ed = document.getElementById('tahapan-editor');
+  ed.innerHTML = '';
+  (k.tahapan||[]).forEach(t => addTahapanField(t));
+  if (!(k.tahapan||[]).length) addTahapanField();
+  document.getElementById('modal-k-title').textContent = 'Edit Kegiatan';
+  document.getElementById('modal-kegiatan').style.display = 'flex';
+}
+async function saveKegiatan() {
+  const id = document.getElementById('k-id').value;
+  const nama = document.getElementById('k-nama').value.trim();
+  if (!nama) { toast('Nama kegiatan wajib diisi','error'); return; }
+  const tahapan = [...document.querySelectorAll('.tahapan-edit-item input')]
+    .map(i=>i.value.trim()).filter(Boolean);
+  const data = {
+    nama, triwulan: +document.getElementById('k-tw').value,
+    tahun: +document.getElementById('k-tahun').value,
+    tanggal_mulai: document.getElementById('k-tgl-mulai').value,
+    tanggal_selesai: document.getElementById('k-tgl-selesai').value,
+    deskripsi: document.getElementById('k-deskripsi').value.trim(),
+    tahapan
+  };
+  const btn = document.getElementById('btn-save-kegiatan');
+  btn.disabled = true; btn.textContent = 'Menyimpan...';
+  let err;
+  if (id) {
+    ({error:err} = await sb.from('kegiatan').update(data).eq('id',id));
+  } else {
+    ({error:err} = await sb.from('kegiatan').insert(data));
+  }
+  btn.disabled = false; btn.textContent = 'Simpan Kegiatan';
+  if (err) { toast('Gagal menyimpan: '+err.message,'error'); return; }
+  toast('Kegiatan disimpan','success');
+  closeModal('modal-kegiatan');
+  await fetchAll(); renderSidebar(); renderContent();
+}
+async function deleteKegiatan(id) {
+  if (!confirm('Hapus kegiatan beserta semua bukti dukungnya?')) return;
+  await sb.from('kegiatan').delete().eq('id',id);
+  toast('Kegiatan dihapus');
+  await fetchAll(); renderSidebar(); renderContent();
+}
+
+// ── TAHAPAN FIELDS ──
+function addTahapanField(val='') {
+  const ed = document.getElementById('tahapan-editor');
+  const div = document.createElement('div');
+  div.className = 'tahapan-edit-item';
+  div.innerHTML = `<input type="text" placeholder="Contoh: Persiapan dokumen..." value="${esc(val)}"><button class="btn-remove-tahapan" onclick="this.parentElement.remove()">×</button>`;
+  ed.appendChild(div);
+  div.querySelector('input').focus();
+}
+
+// ── BUKTI DUKUNG CRUD ──
+function openAddBukti(kegiatanId, fase='dasar') {
+  document.getElementById('b-kegiatan-id').value = kegiatanId;
+  document.getElementById('b-fase').value = fase;
+  document.getElementById('b-judul').value = '';
+  document.getElementById('b-catatan').value = '';
+  document.getElementById('upload-preview').style.display = 'none';
+  document.getElementById('upload-zone').style.display = 'block';
+  document.getElementById('b-file-input').value = '';
+  uploadedFile = null; uploadedFileData = null;
+  document.getElementById('modal-bukti').style.display = 'flex';
+
+  const zone = document.getElementById('upload-zone');
+  zone.ondragover = e => { e.preventDefault(); zone.classList.add('dragover'); };
+  zone.ondragleave = () => zone.classList.remove('dragover');
+  zone.ondrop = e => { e.preventDefault(); zone.classList.remove('dragover'); handleFileSelect(e.dataTransfer.files[0]); };
+}
+
+function handleFileSelect(file) {
+  if (!file) return;
+  uploadedFile = file;
+  const isImg = file.type.startsWith('image');
+  const prev = document.getElementById('upload-preview');
+  document.getElementById('upload-zone').style.display = 'none';
+  const fmtSize = b => b<1048576 ? (b/1024).toFixed(1)+'KB' : (b/1048576).toFixed(1)+'MB';
+  if (isImg) {
+    const reader = new FileReader();
+    reader.onload = e => {
+      uploadedFileData = e.target.result;
+      prev.innerHTML = `<div class="upload-preview"><img src="${e.target.result}"><div class="upload-preview-info"><div class="fname">${esc(file.name)}</div><div class="fsize">${fmtSize(file.size)}</div></div><button class="btn-sm" onclick="clearUpload()">Ganti</button></div>`;
+      prev.style.display = 'block';
+    };
+    reader.readAsDataURL(file);
+  } else {
+    prev.innerHTML = `<div class="upload-preview"><div class="pdf-icon">📄</div><div class="upload-preview-info"><div class="fname">${esc(file.name)}</div><div class="fsize">${fmtSize(file.size)}</div></div><button class="btn-sm" onclick="clearUpload()">Ganti</button></div>`;
+    prev.style.display = 'block';
+  }
+  if (!document.getElementById('b-judul').value) {
+    document.getElementById('b-judul').value = file.name.replace(/\.[^.]+$/,'');
+  }
+}
+function clearUpload() {
+  uploadedFile = null; uploadedFileData = null;
+  document.getElementById('upload-preview').style.display = 'none';
+  document.getElementById('upload-zone').style.display = 'block';
+  document.getElementById('b-file-input').value = '';
+}
+
+async function saveBukti() {
+  const judul = document.getElementById('b-judul').value.trim();
+  const kId = document.getElementById('b-kegiatan-id').value;
+  if (!judul) { toast('Judul wajib diisi','error'); return; }
+  if (!uploadedFile) { toast('Pilih file terlebih dahulu','error'); return; }
+  const btn = document.getElementById('btn-save-bukti');
+  btn.disabled = true; btn.textContent = 'Mengupload...';
+
+  const ext = uploadedFile.name.split('.').pop();
+  const path = `${kId}/${Date.now()}.${ext}`;
+  const {error:upErr} = await sb.storage.from('bukti-dukung').upload(path, uploadedFile, {contentType: uploadedFile.type});
+  if (upErr) { toast('Upload gagal: '+upErr.message,'error'); btn.disabled=false; btn.textContent='Simpan Bukti'; return; }
+
+  const {data:{publicUrl}} = sb.storage.from('bukti-dukung').getPublicUrl(path);
+  const {error} = await sb.from('bukti_dukung').insert({
+    kegiatan_id: kId,
+    fase: document.getElementById('b-fase').value,
+    judul, catatan: document.getElementById('b-catatan').value.trim(),
+    file_url: publicUrl, file_name: uploadedFile.name, file_type: uploadedFile.type,
+    urutan: allBukti.filter(b=>b.kegiatan_id===kId).length
+  });
+  btn.disabled=false; btn.textContent='Simpan Bukti';
+  if (error) { toast('Gagal menyimpan: '+error.message,'error'); return; }
+  toast('Bukti dukung ditambahkan','success');
+  closeModal('modal-bukti');
+  await fetchAll(); renderContent();
+}
+
+async function deleteBukti(id, fileUrl) {
+  if (!confirm('Hapus bukti dukung ini?')) return;
+  const path = fileUrl.split('/bukti-dukung/')[1];
+  if (path) await sb.storage.from('bukti-dukung').remove([path]);
+  await sb.from('bukti_dukung').delete().eq('id',id);
+  toast('Bukti dukung dihapus');
+  await fetchAll(); renderContent();
+}
+
+// ── PREVIEW ──
+function previewBukti(url, judul, type) {
+  if (!url) return;
+  const content = document.getElementById('preview-content');
+  if (type && type.startsWith('image')) {
+    content.innerHTML = `<img src="${url}" alt="${judul}">`;
+  } else if (type === 'application/pdf') {
+    content.innerHTML = `<iframe src="${url}#toolbar=0" title="${judul}"></iframe>`;
+  } else {
+    window.open(url,'_blank'); return;
+  }
+  document.getElementById('preview-caption').textContent = judul;
+  document.getElementById('preview-overlay').style.display = 'flex';
+}
+function closePreview(e) {
+  if (e.target === document.getElementById('preview-overlay')) {
+    document.getElementById('preview-overlay').style.display = 'none';
+  }
+}
+
+// ── UTILS ──
+function copyLink(encoded) {
+  navigator.clipboard.writeText(decodeURIComponent(encoded)).then(()=>toast('Link disalin!','success'));
+}
+function showViewerLink() {
+  const sbUrl = localStorage.getItem(SUPABASE_URL_KEY)||'';
+  const sbKey = localStorage.getItem(SUPABASE_KEY_KEY)||'';
+  const viewerUrl = location.href.replace('admin.html','viewer.html') + `?url=${encodeURIComponent(sbUrl)}&key=${encodeURIComponent(sbKey)}`;
+  prompt('Link untuk pimpinan (read-only):', viewerUrl);
+}
+function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+function toast(msg, type='') {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.className = 'toast show ' + type;
+  setTimeout(()=>t.className='toast',2500);
+}
+function formatTgl(d) {
+  if (!d) return '';
+  const [y,m,dd] = d.split('-');
+  const bulan = ['','Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agt','Sep','Okt','Nov','Des'];
+  return `${+dd} ${bulan[+m]} ${y}`;
+}
+function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+loadConfig();
+</script>
+</body>
+</html>

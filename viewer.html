@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Laporan Kinerja</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{
+  --ink:#1a1a18;--ink2:#4a4a45;--ink3:#8a8a82;
+  --paper:#faf9f6;--surface:#f2f0eb;--border:#e0ddd6;
+  --accent:#2d5a3d;--accent-light:#e8f0ea;
+  --tw1:#1e6091;--tw1l:#e8f4fd;
+  --tw2:#2d7d46;--tw2l:#e8f5ec;
+  --tw3:#8b5e3c;--tw3l:#fdf3ec;
+  --tw4:#6b3fa0;--tw4l:#f3eefb;
+  --r:8px;--rl:14px;
+  --shadow:0 1px 4px rgba(0,0,0,.07),0 6px 20px rgba(0,0,0,.05);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'DM Sans',sans-serif;background:var(--paper);color:var(--ink)}
+
+/* HERO */
+#hero{background:#fff;border-bottom:1px solid var(--border);padding:2.5rem 2rem 2rem}
+.hero-inner{max-width:900px;margin:0 auto}
+.hero-tag{font-size:.75rem;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--ink3);margin-bottom:.75rem}
+.hero-name{font-family:'Fraunces',serif;font-size:2rem;font-weight:600;color:var(--ink);line-height:1.2;margin-bottom:.35rem}
+.hero-meta{font-size:.9rem;color:var(--ink2);margin-bottom:1.5rem}
+.tw-tabs{display:flex;gap:.5rem;flex-wrap:wrap}
+.tw-tab{padding:.5rem 1.1rem;border-radius:20px;font-size:.85rem;cursor:pointer;border:1px solid var(--border);background:#fff;color:var(--ink2);transition:.15s;font-family:'DM Sans',sans-serif;font-weight:500}
+.tw-tab:hover{border-color:var(--ink3)}
+.tw-tab.active{color:#fff;border-color:transparent}
+.tw-tab[data-tw="1"].active{background:var(--tw1)}
+.tw-tab[data-tw="2"].active{background:var(--tw2)}
+.tw-tab[data-tw="3"].active{background:var(--tw3)}
+.tw-tab[data-tw="4"].active{background:var(--tw4)}
+
+/* MAIN */
+#main-content{max-width:900px;margin:0 auto;padding:2rem}
+
+/* SUMMARY STRIP */
+.summary-strip{display:flex;gap:.75rem;margin-bottom:2rem;flex-wrap:wrap}
+.sum-card{flex:1;min-width:140px;background:#fff;border:1px solid var(--border);border-radius:var(--r);padding:1rem 1.1rem}
+.sum-label{font-size:.75rem;color:var(--ink3);text-transform:uppercase;letter-spacing:.04em;margin-bottom:.3rem}
+.sum-val{font-family:'Fraunces',serif;font-size:1.6rem;color:var(--ink)}
+
+/* KEGIATAN */
+.kegiatan-card{background:#fff;border:1px solid var(--border);border-radius:var(--rl);margin-bottom:1.25rem;overflow:hidden;transition:.15s}
+.kegiatan-card:hover{box-shadow:var(--shadow)}
+.kcard-stripe{height:4px}
+.tw1-stripe{background:var(--tw1)} .tw2-stripe{background:var(--tw2)}
+.tw3-stripe{background:var(--tw3)} .tw4-stripe{background:var(--tw4)}
+.kcard-head{padding:1.25rem 1.5rem;cursor:pointer;display:flex;align-items:flex-start;gap:1rem}
+.kcard-num{font-family:'Fraunces',serif;font-size:2rem;font-weight:600;opacity:.12;line-height:1;min-width:2.5rem;padding-top:.1rem}
+.kcard-main{flex:1}
+.kcard-nama{font-family:'Fraunces',serif;font-size:1.15rem;font-weight:600;color:var(--ink);margin-bottom:.4rem;line-height:1.3}
+.kcard-badges{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:.5rem}
+.badge{font-size:.75rem;padding:.25rem .7rem;border-radius:20px;font-weight:500}
+.badge-date{background:var(--surface);color:var(--ink2)}
+.badge-bukti{background:var(--accent-light);color:var(--accent)}
+.kcard-desc{font-size:.88rem;color:var(--ink2);line-height:1.65}
+.kcard-chevron{font-size:.9rem;color:var(--ink3);transition:.2s;margin-top:.3rem;flex-shrink:0}
+.kcard-chevron.open{transform:rotate(90deg)}
+
+/* BODY */
+.kcard-body{display:none;border-top:1px solid var(--border)}
+.kcard-body.open{display:block}
+.kbody-inner{padding:1.5rem}
+
+/* TAHAPAN */
+.tahapan-flow{display:flex;gap:0;flex-wrap:wrap;margin-bottom:1.75rem;border:1px solid var(--border);border-radius:var(--r);overflow:hidden}
+.tahapan-step{flex:1;min-width:120px;padding:.75rem 1rem;position:relative;background:var(--surface)}
+.tahapan-step:not(:last-child)::after{content:'›';position:absolute;right:-.5rem;top:50%;transform:translateY(-50%);color:var(--ink3);font-size:1rem;z-index:1}
+.tahapan-step:not(:first-child){border-left:1px solid var(--border)}
+.tahapan-step-num{font-size:.7rem;font-weight:500;color:var(--ink3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:.2rem}
+.tahapan-step-text{font-size:.83rem;color:var(--ink2);line-height:1.4}
+
+/* FASE BUKTI */
+.fase-section{margin-bottom:1.5rem}
+.fase-title{display:flex;align-items:center;gap:.6rem;padding:.55rem .9rem;border-radius:var(--r) var(--r) 0 0;font-size:.82rem;font-weight:500;margin-bottom:1px}
+.fase-dasar .fase-title{background:#e8f4fd;color:#1e6091}
+.fase-perencanaan .fase-title{background:#e8f5ec;color:#2d7d46}
+.fase-pelaksanaan .fase-title{background:#fdf3ec;color:#8b5e3c}
+.fase-evaluasi .fase-title{background:#f3eefb;color:#6b3fa0}
+.fase-count{margin-left:auto;font-size:.75rem;opacity:.7}
+.bukti-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:.75rem;padding:.75rem;background:var(--surface);border-radius:0 0 var(--r) var(--r)}
+.bukti-card{background:#fff;border:1px solid var(--border);border-radius:var(--r);overflow:hidden;cursor:pointer;transition:.15s}
+.bukti-card:hover{box-shadow:0 2px 12px rgba(0,0,0,.08);transform:translateY(-1px)}
+.bukti-thumb{width:100%;height:130px;object-fit:cover;display:block}
+.bukti-pdf-thumb{width:100%;height:130px;background:var(--surface);display:flex;align-items:center;justify-content:center;font-size:2.5rem;border-bottom:1px solid var(--border)}
+.bukti-info{padding:.6rem .75rem}
+.bukti-judul{font-size:.83rem;font-weight:500;color:var(--ink);margin-bottom:.2rem;line-height:1.3}
+.bukti-catatan{font-size:.75rem;color:var(--ink3);line-height:1.4}
+
+/* PREVIEW */
+.preview-overlay{position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:500;display:flex;align-items:center;justify-content:center;padding:1rem}
+.preview-wrap{position:relative;max-width:92vw}
+.preview-wrap img{max-width:88vw;max-height:84vh;border-radius:var(--r);display:block}
+.preview-wrap iframe{width:82vw;height:86vh;border:none;border-radius:var(--r);background:#fff}
+.preview-close{position:absolute;top:-2.5rem;right:0;background:none;border:none;color:#fff;font-size:2rem;cursor:pointer;line-height:1}
+.preview-caption{color:rgba(255,255,255,.75);text-align:center;margin-top:.75rem;font-size:.88rem}
+
+/* EMPTY */
+.empty{text-align:center;padding:4rem 1rem;color:var(--ink3)}
+.empty .icon{font-size:3rem;margin-bottom:1rem}
+
+/* LOADING */
+#loading{text-align:center;padding:4rem;color:var(--ink3)}
+.spinner{width:32px;height:32px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite;margin:0 auto 1rem}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* YEAR SELECTOR */
+.year-row{display:flex;align-items:center;gap:.5rem;margin-top:1rem}
+.year-btn{padding:.3rem .75rem;border-radius:6px;border:1px solid var(--border);background:#fff;font-size:.82rem;cursor:pointer;color:var(--ink2);font-family:'DM Sans',sans-serif}
+.year-btn.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+</style>
+</head>
+<body>
+
+<div id="hero">
+  <div class="hero-inner">
+    <div class="hero-tag">Bukti Kinerja Pegawai</div>
+    <div class="hero-name" id="hero-name">Memuat data…</div>
+    <div class="hero-meta" id="hero-meta"></div>
+    <div class="year-row" id="year-row"></div>
+    <div class="tw-tabs" id="tw-tabs" style="margin-top:1rem"></div>
+  </div>
+</div>
+
+<div id="main-content">
+  <div id="loading"><div class="spinner"></div>Memuat laporan…</div>
+  <div id="content" style="display:none"></div>
+</div>
+
+<!-- PREVIEW -->
+<div class="preview-overlay" id="preview-overlay" style="display:none" onclick="closePreview(event)">
+  <div class="preview-wrap">
+    <button class="preview-close" onclick="document.getElementById('preview-overlay').style.display='none'">×</button>
+    <div id="preview-content"></div>
+    <div class="preview-caption" id="preview-caption"></div>
+  </div>
+</div>
+
+<script>
+const FASE_LABELS = {dasar:'📋 Dasar Pelaksanaan',perencanaan:'📐 Perencanaan',pelaksanaan:'⚙️ Pelaksanaan',evaluasi:'✅ Evaluasi / Akhir'};
+const TW_LABELS = {1:'Triwulan I',2:'Triwulan II',3:'Triwulan III',4:'Triwulan IV'};
+const TW_PERIOD = {1:'Januari – Maret',2:'April – Juni',3:'Juli – September',4:'Oktober – Desember'};
+const TW_COLORS_MAP = {1:'var(--tw1)',2:'var(--tw2)',3:'var(--tw3)',4:'var(--tw4)'};
+const TW_STRIPE = {1:'tw1-stripe',2:'tw2-stripe',3:'tw3-stripe',4:'tw4-stripe'};
+
+let sb, allKegiatan=[], allBukti=[], cfg={};
+let activeTw=1, activeYear=new Date().getFullYear();
+
+async function init() {
+  const params = new URLSearchParams(location.search);
+  const url = params.get('url');
+  const key = params.get('key');
+  if (!url||!key) {
+    document.getElementById('loading').innerHTML = '<p style="color:#c0392b">Link tidak valid. Minta link terbaru dari pemilik laporan.</p>';
+    return;
+  }
+  sb = supabase.createClient(url, key);
+  await loadCfg();
+  await fetchAll();
+  buildYears();
+  buildTabs();
+  renderPage();
+}
+
+async function loadCfg() {
+  const {data} = await sb.from('config').select('*');
+  if (data) cfg = Object.fromEntries(data.map(r=>[r.key,r.value]));
+  document.getElementById('hero-name').textContent = cfg.nama_pegawai||'Laporan Kinerja';
+  document.getElementById('hero-meta').textContent = [cfg.jabatan,cfg.unit_kerja].filter(Boolean).join(' · ');
+  document.title = `Laporan KPI — ${cfg.nama_pegawai||''}`;
+}
+
+async function fetchAll() {
+  const [{data:k},{data:b}] = await Promise.all([
+    sb.from('kegiatan').select('*').order('tanggal_mulai'),
+    sb.from('bukti_dukung').select('*').order('urutan'),
+  ]);
+  allKegiatan = k||[];
+  allBukti = b||[];
+}
+
+function buildYears() {
+  const years = [...new Set(allKegiatan.map(k=>k.tahun))].sort((a,b)=>b-a);
+  if (!years.length) years.push(new Date().getFullYear());
+  if (!years.includes(activeYear)) activeYear = years[0];
+  const row = document.getElementById('year-row');
+  row.innerHTML = years.map(y=>`<button class="year-btn${y===activeYear?' active':''}" onclick="setYear(${y})">${y}</button>`).join('');
+}
+
+function buildTabs() {
+  const tabs = document.getElementById('tw-tabs');
+  const kegiatan = allKegiatan.filter(k=>k.tahun===activeYear);
+  tabs.innerHTML = [1,2,3,4].map(tw => {
+    const count = kegiatan.filter(k=>k.triwulan===tw).length;
+    return `<button class="tw-tab${tw===activeTw?' active':''}" data-tw="${tw}" onclick="setTw(${tw})">
+      ${TW_LABELS[tw]} <span style="opacity:.6;font-size:.75rem">${count}</span>
+    </button>`;
+  }).join('');
+}
+
+function setYear(y) { activeYear=y; buildYears(); buildTabs(); renderPage(); }
+function setTw(tw) {
+  activeTw=tw;
+  document.querySelectorAll('.tw-tab').forEach(t=>t.classList.toggle('active',+t.dataset.tw===tw));
+  renderPage();
+}
+
+function renderPage() {
+  const kegiatan = allKegiatan.filter(k=>k.triwulan===activeTw&&k.tahun===activeYear);
+  const buktiCount = kegiatan.reduce((s,k)=>s+allBukti.filter(b=>b.kegiatan_id===k.id).length,0);
+  const loading = document.getElementById('loading');
+  const content = document.getElementById('content');
+  loading.style.display='none'; content.style.display='block';
+
+  let html = `<div class="summary-strip">
+    <div class="sum-card"><div class="sum-label">Total Kegiatan</div><div class="sum-val">${kegiatan.length}</div></div>
+    <div class="sum-card"><div class="sum-label">Bukti Dukung</div><div class="sum-val">${buktiCount}</div></div>
+    <div class="sum-card"><div class="sum-label">Periode</div><div class="sum-val" style="font-size:1rem;padding-top:.3rem">${TW_PERIOD[activeTw]}</div></div>
+  </div>`;
+
+  if (!kegiatan.length) {
+    html += `<div class="empty"><div class="icon">📂</div><p>Tidak ada kegiatan di ${TW_LABELS[activeTw]} ${activeYear}.</p></div>`;
+  } else {
+    kegiatan.forEach((k,i)=>{ html += renderCard(k,i+1); });
+  }
+  content.innerHTML = html;
+}
+
+function renderCard(k, num) {
+  const bukti = allBukti.filter(b=>b.kegiatan_id===k.id);
+  const tglMulai = formatTgl(k.tanggal_mulai);
+  const tglSelesai = formatTgl(k.tanggal_selesai);
+  const same = k.tanggal_mulai===k.tanggal_selesai;
+  const tahapan = k.tahapan||[];
+
+  // Tahapan flow
+  let tahapanHtml = '';
+  if (tahapan.length) {
+    tahapanHtml = `<div class="tahapan-flow">${tahapan.map((t,i)=>`<div class="tahapan-step"><div class="tahapan-step-num">Tahap ${i+1}</div><div class="tahapan-step-text">${esc(t)}</div></div>`).join('')}</div>`;
+  }
+
+  // Bukti per fase
+  let fasesHtml = '';
+  ['dasar','perencanaan','pelaksanaan','evaluasi'].forEach(fase => {
+    const items = bukti.filter(b=>b.fase===fase);
+    if (!items.length) return;
+    const cards = items.map(b => {
+      const isImg = b.file_type&&b.file_type.startsWith('image');
+      const thumb = isImg
+        ? `<img class="bukti-thumb" src="${b.file_url}" alt="${esc(b.judul)}" loading="lazy">`
+        : `<div class="bukti-pdf-thumb">📄</div>`;
+      return `<div class="bukti-card" onclick="previewBukti('${b.file_url}','${esc(b.judul)}','${b.file_type||''}')">
+        ${thumb}
+        <div class="bukti-info">
+          <div class="bukti-judul">${esc(b.judul)}</div>
+          ${b.catatan?`<div class="bukti-catatan">${esc(b.catatan)}</div>`:''}
+        </div>
+      </div>`;
+    }).join('');
+    fasesHtml += `<div class="fase-section fase-${fase}">
+      <div class="fase-title">${FASE_LABELS[fase]}<span class="fase-count">${items.length} file</span></div>
+      <div class="bukti-grid">${cards}</div>
+    </div>`;
+  });
+
+  return `<div class="kegiatan-card">
+    <div class="${TW_STRIPE[k.triwulan]} kcard-stripe"></div>
+    <div class="kcard-head" onclick="toggleCard(this)">
+      <div class="kcard-num">${String(num).padStart(2,'0')}</div>
+      <div class="kcard-main">
+        <div class="kcard-nama">${esc(k.nama)}</div>
+        <div class="kcard-badges">
+          <span class="badge badge-date">📅 ${same?tglMulai:tglMulai+' – '+tglSelesai}</span>
+          ${bukti.length?`<span class="badge badge-bukti">📎 ${bukti.length} bukti dukung</span>`:''}
+        </div>
+        ${k.deskripsi?`<div class="kcard-desc">${esc(k.deskripsi)}</div>`:''}
+      </div>
+      <span class="kcard-chevron">▶</span>
+    </div>
+    <div class="kcard-body">
+      <div class="kbody-inner">
+        ${tahapanHtml}
+        ${fasesHtml || '<p style="color:var(--ink3);font-size:.85rem">Belum ada bukti dukung.</p>'}
+      </div>
+    </div>
+  </div>`;
+}
+
+function toggleCard(head) {
+  const body = head.parentElement.querySelector('.kcard-body');
+  const chev = head.querySelector('.kcard-chevron');
+  const open = body.classList.toggle('open');
+  chev.classList.toggle('open',open);
+}
+
+function previewBukti(url, judul, type) {
+  if (!url) return;
+  const content = document.getElementById('preview-content');
+  if (type&&type.startsWith('image')) {
+    content.innerHTML = `<img src="${url}" alt="${judul}">`;
+  } else if (type==='application/pdf') {
+    content.innerHTML = `<iframe src="${url}#toolbar=0" title="${judul}"></iframe>`;
+  } else { window.open(url,'_blank'); return; }
+  document.getElementById('preview-caption').textContent = judul;
+  document.getElementById('preview-overlay').style.display = 'flex';
+}
+function closePreview(e) {
+  if (e.target===document.getElementById('preview-overlay'))
+    document.getElementById('preview-overlay').style.display='none';
+}
+
+function formatTgl(d) {
+  if (!d) return '';
+  const [y,m,dd] = d.split('-');
+  const bln = ['','Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agt','Sep','Okt','Nov','Des'];
+  return `${+dd} ${bln[+m]} ${y}`;
+}
+function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+init();
+</script>
+</body>
+</html>
